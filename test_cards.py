@@ -1,0 +1,40 @@
+from datetime import date
+
+import pytest
+
+import cards
+from cards import Card, Cards, export, make_cards, review
+
+TODAY = date(2026, 1, 1)
+NEW = {"question": "q", "answer": "a", "ease": 2.5, "days": 0, "streak": 0, "due": "2026-01-01"}
+
+
+def test_made_up_and_repeated_cards_are_skipped(monkeypatch):
+    fact = "Water boils at 100 degrees."
+    monkeypatch.setattr(cards, "ask_json", lambda *a: Cards(items=[
+        Card(question="When does water boil?", answer="100", quote=fact),
+        Card(question="when does  water boil?", answer="100", quote=fact),
+        Card(question="Who found it?", answer="Newton", quote="Newton found it."),
+        Card(question="Known", answer="x", quote=fact)]))
+    made = make_cards(f"Notes. {fact}", [{"question": "known"}], TODAY)
+    assert [c["question"] for c in made] == ["When does water boil?"]
+
+
+def test_gaps_grow_with_success_and_reset_after_a_miss():
+    card, gaps = NEW, []
+    for _ in range(4):
+        card = review(card, 4, TODAY)
+        gaps.append(card["days"])
+    assert gaps == [1, 6, 15, 38]
+    card = review(card, 1, TODAY)
+    assert (card["days"], card["streak"], card["due"]) == (1, 0, "2026-01-02")
+    for _ in range(20):
+        card = review(card, 0, TODAY)
+    assert card["ease"] == 1.3
+    with pytest.raises(ValueError):
+        review(NEW, 9, TODAY)
+
+
+def test_export(tmp_path):
+    export([NEW], tmp_path / "d.tsv")
+    assert (tmp_path / "d.tsv").read_text().strip() == "q\ta"

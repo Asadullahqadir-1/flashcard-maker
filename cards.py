@@ -1,0 +1,102 @@
+"""Usage: python cards.py make notes.txt     add cards from your notes
+       python cards.py study              review the cards due today
+       python cards.py export deck.tsv    save them for Anki"""
+import csv
+import json
+import sys
+from datetime import date, timedelta
+from pathlib import Path
+
+from pydantic import BaseModel
+
+from llm import ask_json, run_cli
+
+DECK = Path("deck.json")
+
+
+class Card(BaseModel):
+    question: str
+    answer: str
+    quote: str
+
+
+class Cards(BaseModel):
+    items: list[Card]
+
+
+def normal(text: str) -> str:
+    return " ".join(text.lower().split())
+
+
+def make_cards(notes: str, existing: list[dict], today: date) -> list[dict]:
+    reply = ask_json("Write flashcards that test the key facts in these notes. One fact per card, with a short answer. "
+                     "Copy the exact sentence each card is based on as the quote.", notes, Cards)
+    source, seen, new = normal(notes), {normal(c["question"]) for c in existing}, []
+    for card in reply.items:
+        key = normal(card.question)
+        if not card.answer.strip() or not card.quote.strip() or normal(card.quote) not in source or key in seen:
+            continue  # empty, made up, or already in the deck
+        seen.add(key)
+        new.append({"question": card.question, "answer": card.answer, "ease": 2.5, "days": 0, "streak": 0,
+                    "due": today.isoformat()})
+    return new
+
+
+def review(card: dict, grade: int, today: date) -> dict:
+    """The SM-2 schedule: each success makes the gap longer, and a miss starts it again. Grade 0 to 5."""
+    if not 0 <= grade <= 5:
+        raise ValueError("The grade must be from 0 to 5.")
+    if grade < 3:
+        streak, days = 0, 1
+    else:
+        streak = card["streak"] + 1
+        days = {1: 1, 2: 6}.get(streak) or round(card["days"] * card["ease"])
+    ease = max(1.3, card["ease"] + 0.1 - (5 - grade) * (0.08 + (5 - grade) * 0.02))
+    return {**card, "streak": streak, "days": days, "ease": round(ease, 2),
+            "due": (today + timedelta(days=days)).isoformat()}
+
+
+def load() -> list[dict]:
+    return json.loads(DECK.read_text(encoding="utf-8")) if DECK.exists() else []
+
+
+def save(deck: list[dict]) -> None:
+    DECK.write_text(json.dumps(deck, indent=1, ensure_ascii=False), encoding="utf-8")
+
+
+def export(deck: list[dict], path) -> None:
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        csv.writer(f, delimiter="\t").writerows((c["question"], c["answer"]) for c in deck)
+
+
+def study(deck: list[dict], today: date) -> None:
+    due = [i for i, c in enumerate(deck) if c["due"] <= today.isoformat()]
+    print(f"{len(due)} card(s) due.")
+    for i in due:
+        input(f"\n{deck[i]['question']}\n(press Enter for the answer) ")
+        print(deck[i]["answer"])
+        grade = ""
+        while grade not in ("1", "3", "4", "5"):
+            grade = input("1 = forgot, 3 = hard, 4 = good, 5 = easy: ").strip()
+        deck[i] = review(deck[i], int(grade), today)
+        save(deck)  # after every card, so stopping early loses nothing
+
+
+def main():
+    deck, today = load(), date.today()
+    match sys.argv[1:]:
+        case ["make", path]:
+            new = make_cards(Path(path).read_text(encoding="utf-8"), deck, today)
+            save(deck + new)
+            print(f"Added {len(new)} card(s).")
+        case ["study"]:
+            study(deck, today)
+        case ["export", path]:
+            export(deck, path)
+            print(f"Saved {len(deck)} card(s) to {path}.")
+        case _:
+            sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    run_cli(main)
