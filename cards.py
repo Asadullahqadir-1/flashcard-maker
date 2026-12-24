@@ -1,8 +1,10 @@
 """Usage: python cards.py make notes.txt     add cards from your notes
        python cards.py study              review the cards due today
+       python cards.py stats              show your progress
        python cards.py export deck.tsv    save them for Anki"""
 import csv
 import json
+import os
 import sys
 from datetime import date, timedelta
 from pathlib import Path
@@ -61,7 +63,21 @@ def load() -> list[dict]:
 
 
 def save(deck: list[dict]) -> None:
-    DECK.write_text(json.dumps(deck, indent=1, ensure_ascii=False), encoding="utf-8")
+    # Write a new file, then swap it in, so a crash halfway cannot destroy the deck.
+    new = DECK.with_suffix(".tmp")
+    new.write_text(json.dumps(deck, indent=1, ensure_ascii=False), encoding="utf-8")
+    os.replace(new, DECK)
+
+
+def stats(deck: list[dict], today: date) -> dict[str, int]:
+    now, week = today.isoformat(), (today + timedelta(days=7)).isoformat()
+    return {
+        "cards": len(deck),
+        "due today": sum(c["due"] <= now for c in deck),
+        "due in the next 7 days": sum(now < c["due"] <= week for c in deck),
+        "new": sum(c["days"] == 0 for c in deck),
+        "well known (gap of 21 days or more)": sum(c["days"] >= 21 for c in deck),
+    }
 
 
 def export(deck: list[dict], path) -> None:
@@ -91,6 +107,9 @@ def main():
             print(f"Added {len(new)} card(s).")
         case ["study"]:
             study(deck, today)
+        case ["stats"]:
+            for name, count in stats(deck, today).items():
+                print(f"{count:5}  {name}")
         case ["export", path]:
             export(deck, path)
             print(f"Saved {len(deck)} card(s) to {path}.")

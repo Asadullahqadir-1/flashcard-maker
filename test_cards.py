@@ -38,3 +38,22 @@ def test_gaps_grow_with_success_and_reset_after_a_miss():
 def test_export(tmp_path):
     export([NEW], tmp_path / "d.tsv")
     assert (tmp_path / "d.tsv").read_text().strip() == "q\ta"
+
+
+def test_crash_while_saving_keeps_the_old_deck(tmp_path, monkeypatch):
+    monkeypatch.setattr(cards, "DECK", tmp_path / "deck.json")
+    cards.save([NEW])
+    with pytest.raises(TypeError):
+        cards.save([NEW, {"question": object()}])  # fails halfway through writing
+    assert cards.load() == [NEW]
+    monkeypatch.setattr(cards.os, "replace", lambda *a: (_ for _ in ()).throw(OSError("disk full")))
+    with pytest.raises(OSError):
+        cards.save([])
+    assert cards.load() == [NEW]
+
+
+def test_stats():
+    learned = {**NEW, "days": 30, "streak": 4, "due": "2026-02-01"}
+    learning = {**NEW, "days": 6, "streak": 2, "due": "2026-01-03"}
+    assert cards.stats([NEW, learning, learned], TODAY) == {
+        "cards": 3, "due today": 1, "due in the next 7 days": 1, "new": 1, "well known (gap of 21 days or more)": 1}
