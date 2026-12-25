@@ -1,6 +1,8 @@
 """Usage: python cards.py make notes.txt     add cards from your notes
        python cards.py study              review the cards due today
        python cards.py stats              show your progress
+       python cards.py find water         list cards with a word, and their numbers
+       python cards.py delete 12          remove a weak card
        python cards.py export deck.tsv    save them for Anki"""
 import csv
 import json
@@ -85,6 +87,19 @@ def export(deck: list[dict], path) -> None:
         csv.writer(f, delimiter="\t").writerows((c["question"], c["answer"]) for c in deck)
 
 
+def find(deck: list[dict], words: str) -> list[tuple[int, dict]]:
+    return [(number, card) for number, card in enumerate(deck, 1)
+            if normal(words) in normal(f"{card['question']} {card['answer']}")]
+
+
+def delete(deck: list[dict], number: str) -> tuple[list[dict], dict]:
+    """Return the deck without that card, and the card itself."""
+    if not number.isdecimal() or not 1 <= int(number) <= len(deck):
+        raise ValueError(f"There is no card {number}. Use 'find' to see the numbers.")
+    at = int(number) - 1
+    return deck[:at] + deck[at + 1:], deck[at]
+
+
 def study(deck: list[dict], today: date) -> None:
     due = [i for i, c in enumerate(deck) if c["due"] <= today.isoformat()]
     print(f"{len(due)} card(s) due.")
@@ -110,6 +125,14 @@ def main():
         case ["stats"]:
             for name, count in stats(deck, today).items():
                 print(f"{count:5}  {name}")
+        case ["find", *words] if words:
+            for number, card in find(deck, " ".join(words)):
+                print(f"{number:5}  {card['question']}  =>  {card['answer']}")
+        case ["delete", number]:
+            smaller, card = delete(deck, number)
+            if input(f"Delete \"{card['question']}\"? Type yes: ").strip().lower() == "yes":
+                save(smaller)
+                print("Deleted. The cards after it moved up by one number.")
         case ["export", path]:
             export(deck, path)
             print(f"Saved {len(deck)} card(s) to {path}.")

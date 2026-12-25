@@ -19,6 +19,8 @@ pip install -r requirements.txt
 python cards.py make notes.txt
 python cards.py study
 python cards.py stats
+python cards.py find water
+python cards.py delete 12
 python cards.py export deck.tsv
 ```
 
@@ -31,7 +33,7 @@ python cards.py export deck.tsv
 
 ## Limits
 
-- A true quote does not guarantee a good question. Delete weak cards from `deck.json`.
+- A true quote does not guarantee a good question. Remove weak cards with `find` and `delete`.
 - For long notes, add one chapter at a time.
 - The automated tests (`pytest`) use a stand-in for the model. Answer quality with a real model
   has not been measured.

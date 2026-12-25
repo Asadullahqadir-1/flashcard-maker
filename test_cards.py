@@ -1,3 +1,4 @@
+import sys
 from datetime import date
 
 import pytest
@@ -57,3 +58,25 @@ def test_stats():
     learning = {**NEW, "days": 6, "streak": 2, "due": "2026-01-03"}
     assert cards.stats([NEW, learning, learned], TODAY) == {
         "cards": 3, "due today": 1, "due in the next 7 days": 1, "new": 1, "well known (gap of 21 days or more)": 1}
+
+
+def test_find_and_delete(tmp_path, monkeypatch):
+    deck = [{**NEW, "question": q} for q in ("Boiling point of water?", "Capital of Pakistan?", "What is WATER made of?")]
+    assert [number for number, _ in cards.find(deck, "water")] == [1, 3]
+    smaller, gone = cards.delete(deck, "2")
+    assert gone["question"] == "Capital of Pakistan?" and [c["question"][:4] for c in smaller] == ["Boil", "What"]
+    for wrong in ("0", "4", "-1", "two"):
+        with pytest.raises(ValueError, match="no card"):
+            cards.delete(deck, wrong)
+
+
+def test_delete_asks_first(tmp_path, monkeypatch):
+    monkeypatch.setattr(cards, "DECK", tmp_path / "deck.json")
+    cards.save([NEW])
+    monkeypatch.setattr(sys, "argv", ["cards.py", "delete", "1"])
+    monkeypatch.setattr("builtins.input", lambda _: "no")
+    cards.main()
+    assert cards.load() == [NEW]
+    monkeypatch.setattr("builtins.input", lambda _: "Yes")
+    cards.main()
+    assert cards.load() == []
