@@ -1,4 +1,5 @@
 """Usage: python cards.py make notes.txt     add cards from your notes
+       python cards.py add                write a card yourself
        python cards.py study              review the cards due today
        python cards.py stats              show your progress
        python cards.py find water         list cards with a word, and their numbers
@@ -45,9 +46,21 @@ def make_cards(notes: str, existing: list[dict], today: date) -> list[dict]:
         if not card.answer.strip() or not card.quote.strip() or normal(card.quote) not in source or key in seen:
             continue  # empty, made up, or already in the deck
         seen.add(key)
-        new.append({"question": card.question, "answer": card.answer, "ease": 2.5, "days": 0, "streak": 0,
-                    "due": today.isoformat()})
+        new.append(new_card(card.question, card.answer, today))
     return new
+
+
+def new_card(question: str, answer: str, today: date) -> dict:
+    return {"question": question, "answer": answer, "ease": 2.5, "days": 0, "streak": 0, "due": today.isoformat()}
+
+
+def add(deck: list[dict], question: str, answer: str, today: date) -> list[dict]:
+    question, answer = question.strip(), answer.strip()
+    if not question or not answer:
+        raise ValueError("A card needs a question and an answer.")
+    if normal(question) in {normal(c["question"]) for c in deck}:
+        raise ValueError("That question is already in the deck.")
+    return [*deck, new_card(question, answer, today)]
 
 
 def review(card: dict, grade: int, today: date) -> dict:
@@ -124,6 +137,9 @@ def main():
             new = make_cards(Path(path).read_text(encoding="utf-8"), deck, today)
             save(deck + new)
             print(f"Added {len(new)} card(s).")
+        case ["add"]:
+            save(add(deck, input("Question: "), input("Answer: "), today))
+            print("Added 1 card.")
         case ["study"]:
             study(deck, today)
         case ["stats"]:

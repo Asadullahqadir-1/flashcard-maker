@@ -86,3 +86,11 @@ def test_cards_from_notes_with_curly_quotes_are_kept(monkeypatch):
     monkeypatch.setattr(cards, "ask_json", lambda *a: Cards(items=[
         Card(question="Who wrote it?", answer="Newton", quote="Newton's \"Principia\" - 1687")]))
     assert len(make_cards("Newton\u2019s \u201cPrincipia\u201d \u2013 1687", [], TODAY)) == 1
+
+
+def test_a_card_can_be_written_by_hand():
+    deck = cards.add([], " What is H2O? ", "Water", TODAY)
+    assert deck == [{**NEW, "question": "What is H2O?", "answer": "Water"}]
+    for question, answer in (("what is  h2o?", "Ice"), ("", "x"), ("New?", " ")):
+        with pytest.raises(ValueError):
+            cards.add(deck, question, answer, TODAY)

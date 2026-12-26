@@ -17,6 +17,7 @@ pip install -r requirements.txt
 
 ```
 python cards.py make notes.txt
+python cards.py add
 python cards.py study
 python cards.py stats
 python cards.py find water
