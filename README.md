@@ -16,6 +16,7 @@ pip install -r requirements.txt
 ## Use it
 
 ```
+python cards.py make example/water.txt
 python cards.py make notes.txt
 python cards.py add
 python cards.py study
