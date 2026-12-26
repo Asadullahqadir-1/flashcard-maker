@@ -1,6 +1,7 @@
 """Usage: python cards.py make notes.txt     add cards from your notes
        python cards.py add                write a card yourself
        python cards.py study [20]         review the cards due today, or at most 20 of them
+       python cards.py coming             show how many cards come back each day this week
        python cards.py stats              show your progress
        python cards.py hard [10]          list the cards you forget most
        python cards.py find water         list cards with a word, and their numbers
@@ -101,6 +102,12 @@ def stats(deck: list[dict], today: date) -> dict[str, int]:
     }
 
 
+def coming(deck: list[dict], today: date, days: int = 7) -> list[tuple[date, int]]:
+    """How many cards are due on each of the next days. Late cards count for today."""
+    due = [max(date.fromisoformat(card["due"]), today) for card in deck]
+    return [(day, due.count(day)) for day in (today + timedelta(days=n) for n in range(days))]
+
+
 def import_cards(deck: list[dict], path, today: date) -> tuple[list[dict], int]:
     """Add rows of question, tab, answer. Returns the new deck and how many rows were skipped."""
     skipped = 0
@@ -167,6 +174,9 @@ def main():
             study(deck, today)
         case ["study", most] if most.isdecimal() and int(most) > 0:
             study(deck, today, int(most))
+        case ["coming"]:
+            for day, count in coming(deck, today):
+                print(f"{day:%a} {day.isoformat()}  {count:4}")
         case ["stats"]:
             for name, count in stats(deck, today).items():
                 print(f"{count:5}  {name}")

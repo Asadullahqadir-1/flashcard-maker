@@ -20,6 +20,7 @@ python cards.py make notes.txt
 python cards.py add
 python cards.py study
 python cards.py study 20
+python cards.py coming
 python cards.py stats
 python cards.py hard
 python cards.py find water

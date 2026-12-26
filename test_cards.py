@@ -121,3 +121,8 @@ def test_hard_lists_the_cards_that_are_forgotten_most(monkeypatch, capsys):
     cards.main()
     assert [line.split() for line in capsys.readouterr().out.splitlines()] == [["4", "worst", "=>", "a"], ["2", "bad", "=>", "a"]]
     assert [number for number, _ in cards.hard(deck, 1)] == [4]
+
+
+def test_coming_counts_late_cards_today_and_ignores_far_ones():
+    deck = [{**NEW, "due": due} for due in ("2025-12-20", "2026-01-01", "2026-01-03", "2026-03-01")]
+    assert [count for _, count in cards.coming(deck, TODAY, 4)] == [2, 0, 1, 0]
