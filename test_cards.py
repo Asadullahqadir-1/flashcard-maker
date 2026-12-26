@@ -126,3 +126,11 @@ def test_hard_lists_the_cards_that_are_forgotten_most(monkeypatch, capsys):
 def test_coming_counts_late_cards_today_and_ignores_far_ones():
     deck = [{**NEW, "due": due} for due in ("2025-12-20", "2026-01-01", "2026-01-03", "2026-03-01")]
     assert [count for _, count in cards.coming(deck, TODAY, 4)] == [2, 0, 1, 0]
+
+
+def test_a_card_can_be_corrected_without_losing_progress():
+    deck = [{**NEW, "question": "a"}, {**NEW, "question": "b", "streak": 4}]
+    changed = cards.edit(deck, "2", "", " better ")
+    assert changed == [deck[0], {**deck[1], "answer": "better"}] and deck[1]["answer"] == "a"
+    with pytest.raises(ValueError, match="already has"):
+        cards.edit(deck, "2", "A", "")

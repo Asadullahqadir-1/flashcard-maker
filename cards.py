@@ -5,6 +5,7 @@
        python cards.py stats              show your progress
        python cards.py hard [10]          list the cards you forget most
        python cards.py find water         list cards with a word, and their numbers
+       python cards.py edit 12            correct a card and keep its progress
        python cards.py delete 12          remove a weak card
        python cards.py import deck.tsv    add cards from Anki or a spreadsheet
        python cards.py export deck.tsv    save them for Anki"""
@@ -138,6 +139,16 @@ def hard(deck: list[dict], most: int = 10) -> list[tuple[int, dict]]:
     return sorted(chosen, key=lambda item: item[1]["ease"])[:most]
 
 
+def edit(deck: list[dict], number: str, question: str, answer: str) -> list[dict]:
+    """Change the words of one card. An empty text keeps the old one."""
+    others, old = delete(deck, number)
+    question, answer = question.strip() or old["question"], answer.strip() or old["answer"]
+    if normal(question) in {normal(c["question"]) for c in others}:
+        raise ValueError("Another card already has that question.")
+    at = int(number) - 1
+    return [*deck[:at], {**old, "question": question, "answer": answer}, *deck[at + 1:]]
+
+
 def delete(deck: list[dict], number: str) -> tuple[list[dict], dict]:
     """Return the deck without that card, and the card itself."""
     if not number.isdecimal() or not 1 <= int(number) <= len(deck):
@@ -189,6 +200,11 @@ def main():
         case ["find", *words] if words:
             for number, card in find(deck, " ".join(words)):
                 print(f"{number:5}  {card['question']}  =>  {card['answer']}")
+        case ["edit", number]:
+            old = delete(deck, number)[1]
+            print(f"Question: {old['question']}\nAnswer: {old['answer']}\nPress Enter to keep a text as it is.")
+            save(edit(deck, number, input("New question: "), input("New answer: ")))
+            print("Saved.")
         case ["delete", number]:
             smaller, card = delete(deck, number)
             if input(f"Delete \"{card['question']}\"? Type yes: ").strip().lower() == "yes":

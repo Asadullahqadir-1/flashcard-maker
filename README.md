@@ -25,6 +25,7 @@ python cards.py coming
 python cards.py stats
 python cards.py hard
 python cards.py find water
+python cards.py edit 12
 python cards.py delete 12
 python cards.py export deck.tsv
 python cards.py import deck.tsv
