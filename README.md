@@ -24,6 +24,7 @@ python cards.py stats
 python cards.py find water
 python cards.py delete 12
 python cards.py export deck.tsv
+python cards.py import deck.tsv
 ```
 
 ## How it works

@@ -4,6 +4,7 @@
        python cards.py stats              show your progress
        python cards.py find water         list cards with a word, and their numbers
        python cards.py delete 12          remove a weak card
+       python cards.py import deck.tsv    add cards from Anki or a spreadsheet
        python cards.py export deck.tsv    save them for Anki"""
 import csv
 import json
@@ -99,6 +100,20 @@ def stats(deck: list[dict], today: date) -> dict[str, int]:
     }
 
 
+def import_cards(deck: list[dict], path, today: date) -> tuple[list[dict], int]:
+    """Add rows of question, tab, answer. Returns the new deck and how many rows were skipped."""
+    skipped = 0
+    with open(path, newline="", encoding="utf-8-sig") as f:
+        for row in csv.reader(f, delimiter="\t"):
+            if not row or row[0].startswith("#"):  # Anki starts its files with lines such as #separator:tab
+                continue
+            try:
+                deck = add(deck, row[0], row[1] if len(row) > 1 else "", today)
+            except ValueError:
+                skipped += 1  # empty, or already in the deck
+    return deck, skipped
+
+
 def export(deck: list[dict], path) -> None:
     with open(path, "w", newline="", encoding="utf-8") as f:
         csv.writer(f, delimiter="\t").writerows((c["question"], c["answer"]) for c in deck)
@@ -156,6 +171,10 @@ def main():
             if input(f"Delete \"{card['question']}\"? Type yes: ").strip().lower() == "yes":
                 save(smaller)
                 print("Deleted. The cards after it moved up by one number.")
+        case ["import", path]:
+            bigger, skipped = import_cards(deck, path, today)
+            save(bigger)
+            print(f"Added {len(bigger) - len(deck)} card(s), skipped {skipped}.")
         case ["export", path]:
             export(deck, path)
             print(f"Saved {len(deck)} card(s) to {path}.")

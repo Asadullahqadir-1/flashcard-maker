@@ -103,3 +103,12 @@ def test_a_short_session_starts_with_the_oldest_cards(tmp_path, monkeypatch, cap
     cards.study(deck, TODAY, 1)
     assert "2 card(s) due. Showing the 1" in capsys.readouterr().out
     assert [c["streak"] for c in deck] == [0, 1, 0]
+
+
+def test_import_reads_what_export_writes(tmp_path):
+    deck = [{**NEW, "question": "\u067e\u0627\u0646\u06cc?", "answer": 'say "water"\tplease'}, NEW]
+    export(deck, tmp_path / "d.tsv")
+    assert cards.import_cards([], tmp_path / "d.tsv", TODAY) == (deck, 0)
+    (tmp_path / "anki.tsv").write_text("#separator:tab\n\nq\ta\nonly a question\nnew\tcard\textra\n", encoding="utf-8")
+    bigger, skipped = cards.import_cards([NEW], tmp_path / "anki.tsv", TODAY)
+    assert [c["question"] for c in bigger] == ["q", "new"] and skipped == 2
