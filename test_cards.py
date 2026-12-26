@@ -80,3 +80,9 @@ def test_delete_asks_first(tmp_path, monkeypatch):
     monkeypatch.setattr("builtins.input", lambda _: "Yes")
     cards.main()
     assert cards.load() == []
+
+
+def test_cards_from_notes_with_curly_quotes_are_kept(monkeypatch):
+    monkeypatch.setattr(cards, "ask_json", lambda *a: Cards(items=[
+        Card(question="Who wrote it?", answer="Newton", quote="Newton's \"Principia\" - 1687")]))
+    assert len(make_cards("Newton\u2019s \u201cPrincipia\u201d \u2013 1687", [], TODAY)) == 1

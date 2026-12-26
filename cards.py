@@ -28,8 +28,12 @@ class Cards(BaseModel):
     items: list[Card]
 
 
+# Notes copied from Word have curly quotes and long dashes, while models usually type the plain ones
+PLAIN = str.maketrans({"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "\u2013": "-", "\u2014": "-"})
+
+
 def normal(text: str) -> str:
-    return " ".join(text.lower().split())
+    return " ".join(text.translate(PLAIN).lower().split())
 
 
 def make_cards(notes: str, existing: list[dict], today: date) -> list[dict]:
