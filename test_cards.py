@@ -94,3 +94,12 @@ def test_a_card_can_be_written_by_hand():
     for question, answer in (("what is  h2o?", "Ice"), ("", "x"), ("New?", " ")):
         with pytest.raises(ValueError):
             cards.add(deck, question, answer, TODAY)
+
+
+def test_a_short_session_starts_with_the_oldest_cards(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(cards, "DECK", tmp_path / "deck.json")
+    deck = [{**NEW, "question": q, "due": d} for q, d in (("new", "2026-01-01"), ("old", "2025-12-01"), ("later", "2026-02-01"))]
+    monkeypatch.setattr("builtins.input", lambda text: "4")
+    cards.study(deck, TODAY, 1)
+    assert "2 card(s) due. Showing the 1" in capsys.readouterr().out
+    assert [c["streak"] for c in deck] == [0, 1, 0]

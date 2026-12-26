@@ -1,6 +1,6 @@
 """Usage: python cards.py make notes.txt     add cards from your notes
        python cards.py add                write a card yourself
-       python cards.py study              review the cards due today
+       python cards.py study [20]         review the cards due today, or at most 20 of them
        python cards.py stats              show your progress
        python cards.py find water         list cards with a word, and their numbers
        python cards.py delete 12          remove a weak card
@@ -117,9 +117,10 @@ def delete(deck: list[dict], number: str) -> tuple[list[dict], dict]:
     return deck[:at] + deck[at + 1:], deck[at]
 
 
-def study(deck: list[dict], today: date) -> None:
-    due = [i for i, c in enumerate(deck) if c["due"] <= today.isoformat()]
-    print(f"{len(due)} card(s) due.")
+def study(deck: list[dict], today: date, most: int | None = None) -> None:
+    due = sorted((i for i, c in enumerate(deck) if c["due"] <= today.isoformat()), key=lambda i: deck[i]["due"])
+    print(f"{len(due)} card(s) due." + (f" Showing the {most} that have waited longest." if most and most < len(due) else ""))
+    due = due[:most]
     for i in due:
         input(f"\n{deck[i]['question']}\n(press Enter for the answer) ")
         print(deck[i]["answer"])
@@ -142,6 +143,8 @@ def main():
             print("Added 1 card.")
         case ["study"]:
             study(deck, today)
+        case ["study", most] if most.isdecimal() and int(most) > 0:
+            study(deck, today, int(most))
         case ["stats"]:
             for name, count in stats(deck, today).items():
                 print(f"{count:5}  {name}")
