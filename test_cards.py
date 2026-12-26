@@ -112,3 +112,12 @@ def test_import_reads_what_export_writes(tmp_path):
     (tmp_path / "anki.tsv").write_text("#separator:tab\n\nq\ta\nonly a question\nnew\tcard\textra\n", encoding="utf-8")
     bigger, skipped = cards.import_cards([NEW], tmp_path / "anki.tsv", TODAY)
     assert [c["question"] for c in bigger] == ["q", "new"] and skipped == 2
+
+
+def test_hard_lists_the_cards_that_are_forgotten_most(monkeypatch, capsys):
+    deck = [{**NEW, "question": q, "ease": ease} for q, ease in (("easy", 2.6), ("bad", 1.7), ("new", 2.5), ("worst", 1.3))]
+    monkeypatch.setattr(cards, "load", lambda: deck)
+    monkeypatch.setattr(sys, "argv", ["cards.py", "hard"])
+    cards.main()
+    assert [line.split() for line in capsys.readouterr().out.splitlines()] == [["4", "worst", "=>", "a"], ["2", "bad", "=>", "a"]]
+    assert [number for number, _ in cards.hard(deck, 1)] == [4]
