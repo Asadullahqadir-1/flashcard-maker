@@ -30,6 +30,7 @@ python cards.py reset 12       # start one card again
 python cards.py flip 12        # the same card the other way round
 python cards.py delete 12
 python cards.py export deck.tsv
+python cards.py export sheet.md     # a sheet to print, answers at the end
 python cards.py import deck.tsv
 ```
 

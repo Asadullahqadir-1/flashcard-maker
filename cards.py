@@ -10,7 +10,7 @@
        python cards.py flip 12            add the same card the other way round, good for words
        python cards.py delete 12          remove a weak card
        python cards.py import deck.tsv    add cards from Anki or a spreadsheet (.csv works too)
-       python cards.py export deck.tsv    save them for Anki"""
+       python cards.py export deck.tsv    save them for Anki (or sheet.md to print)"""
 import csv
 import json
 import os
@@ -133,6 +133,10 @@ def import_cards(deck: list[dict], path, today: date) -> tuple[list[dict], int]:
 
 def export(deck: list[dict], path) -> None:
     with open(path, "w", newline="", encoding="utf-8") as f:
+        if str(path).lower().endswith(".md"):  # questions first, so the answers can be folded away
+            f.write("# Questions\n\n" + "".join(f"{n}. {c['question']}\n" for n, c in enumerate(deck, 1)))
+            f.write("\n# Answers\n\n" + "".join(f"{n}. {c['answer']}\n" for n, c in enumerate(deck, 1)))
+            return
         csv.writer(f, delimiter="\t").writerows((c["question"], c["answer"]) for c in deck)
 
 

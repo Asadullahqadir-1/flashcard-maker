@@ -163,3 +163,8 @@ def test_reset_changes_only_one_card():
     old = {**NEW, "days": 40, "streak": 5, "ease": 1.3, "due": "2026-05-01"}
     deck = cards.reset([old, {**old, "question": "q2"}], "2", TODAY)
     assert deck == [old, {**NEW, "question": "q2"}]
+
+
+def test_a_printed_sheet_keeps_answers_apart(tmp_path):
+    export([{**NEW, "question": "Q1", "answer": "A1"}, {**NEW, "question": "Q2", "answer": "A2"}], tmp_path / "sheet.md")
+    assert (tmp_path / "sheet.md").read_text() == "# Questions\n\n1. Q1\n2. Q2\n\n# Answers\n\n1. A1\n2. A2\n"
