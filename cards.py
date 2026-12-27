@@ -82,7 +82,12 @@ def review(card: dict, grade: int, today: date) -> dict:
 
 
 def load() -> list[dict]:
-    return json.loads(DECK.read_text(encoding="utf-8")) if DECK.exists() else []
+    if not DECK.exists():
+        return []
+    try:
+        return json.loads(DECK.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as e:
+        raise ValueError(f"{DECK} is damaged on line {e.lineno}. Correct that line, or go back to a copy of the file.") from None
 
 
 def save(deck: list[dict]) -> None:

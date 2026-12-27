@@ -134,3 +134,12 @@ def test_a_card_can_be_corrected_without_losing_progress():
     assert changed == [deck[0], {**deck[1], "answer": "better"}] and deck[1]["answer"] == "a"
     with pytest.raises(ValueError, match="already has"):
         cards.edit(deck, "2", "A", "")
+
+
+def test_a_damaged_deck_is_explained_and_left_alone(tmp_path, monkeypatch):
+    deck = tmp_path / "deck.json"
+    monkeypatch.setattr(cards, "DECK", deck)
+    deck.write_text('[\n{"question": \n]')
+    with pytest.raises(ValueError, match="damaged on line 3"):
+        cards.load()
+    assert deck.read_text() == '[\n{"question": \n]'
