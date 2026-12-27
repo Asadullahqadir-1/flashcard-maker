@@ -106,6 +106,7 @@ def stats(deck: list[dict], today: date) -> dict[str, int]:
         "due today": sum(c["due"] <= now for c in deck),
         "due in the next 7 days": sum(now < c["due"] <= week for c in deck),
         "new": sum(c["days"] == 0 for c in deck),
+        "forgotten at the last review": sum(c["days"] > 0 and c["streak"] == 0 for c in deck),
         "well known (gap of 21 days or more)": sum(c["days"] >= 21 for c in deck),
     }
 

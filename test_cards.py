@@ -57,7 +57,7 @@ def test_stats():
     learned = {**NEW, "days": 30, "streak": 4, "due": "2026-02-01"}
     learning = {**NEW, "days": 6, "streak": 2, "due": "2026-01-03"}
     assert cards.stats([NEW, learning, learned], TODAY) == {
-        "cards": 3, "due today": 1, "due in the next 7 days": 1, "new": 1, "well known (gap of 21 days or more)": 1}
+        "cards": 3, "due today": 1, "due in the next 7 days": 1, "new": 1, "forgotten at the last review": 0, "well known (gap of 21 days or more)": 1}
 
 
 def test_find_and_delete(tmp_path, monkeypatch):
@@ -168,3 +168,8 @@ def test_reset_changes_only_one_card():
 def test_a_printed_sheet_keeps_answers_apart(tmp_path):
     export([{**NEW, "question": "Q1", "answer": "A1"}, {**NEW, "question": "Q2", "answer": "A2"}], tmp_path / "sheet.md")
     assert (tmp_path / "sheet.md").read_text() == "# Questions\n\n1. Q1\n2. Q2\n\n# Answers\n\n1. A1\n2. A2\n"
+
+
+def test_stats_count_cards_you_just_forgot():
+    deck = [NEW, review(NEW, 1, TODAY), review(NEW, 5, TODAY)]
+    assert cards.stats(deck, TODAY)["forgotten at the last review"] == 1
