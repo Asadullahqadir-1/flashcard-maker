@@ -149,3 +149,11 @@ def test_a_csv_file_can_be_imported(tmp_path):
     (tmp_path / "words.CSV").write_text('kitab,book\n"pani, thanda","water, cold"\n', encoding="utf-8")
     deck, skipped = cards.import_cards([], tmp_path / "words.CSV", TODAY)
     assert [(c["question"], c["answer"]) for c in deck] == [("kitab", "book"), ("pani, thanda", "water, cold")] and not skipped
+
+
+def test_flip_adds_the_other_direction_once():
+    deck = [{**NEW, "question": "kitab", "answer": "book", "days": 30}]
+    bigger = cards.flip(deck, "1", TODAY)
+    assert bigger[0] == deck[0] and (bigger[1]["question"], bigger[1]["answer"], bigger[1]["days"]) == ("book", "kitab", 0)
+    with pytest.raises(ValueError, match="already in the deck"):
+        cards.flip(bigger, "1", TODAY)

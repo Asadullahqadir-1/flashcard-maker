@@ -6,6 +6,7 @@
        python cards.py hard [10]          list the cards you forget most
        python cards.py find water         list cards with a word, and their numbers
        python cards.py edit 12            correct a card and keep its progress
+       python cards.py flip 12            add the same card the other way round, good for words
        python cards.py delete 12          remove a weak card
        python cards.py import deck.tsv    add cards from Anki or a spreadsheet (.csv works too)
        python cards.py export deck.tsv    save them for Anki"""
@@ -155,6 +156,12 @@ def edit(deck: list[dict], number: str, question: str, answer: str) -> list[dict
     return [*deck[:at], {**old, "question": question, "answer": answer}, *deck[at + 1:]]
 
 
+def flip(deck: list[dict], number: str, today: date) -> list[dict]:
+    """Knowing "kitab" means "book" is not the same as finding the word "kitab" yourself."""
+    card = delete(deck, number)[1]
+    return add(deck, card["answer"], card["question"], today)
+
+
 def delete(deck: list[dict], number: str) -> tuple[list[dict], dict]:
     """Return the deck without that card, and the card itself."""
     if not number.isdecimal() or not 1 <= int(number) <= len(deck):
@@ -211,6 +218,10 @@ def main():
             print(f"Question: {old['question']}\nAnswer: {old['answer']}\nPress Enter to keep a text as it is.")
             save(edit(deck, number, input("New question: "), input("New answer: ")))
             print("Saved.")
+        case ["flip", number]:
+            bigger = flip(deck, number, today)
+            save(bigger)
+            print(f"Added: {bigger[-1]['question']}  =>  {bigger[-1]['answer']}")
         case ["delete", number]:
             smaller, card = delete(deck, number)
             if input(f"Delete \"{card['question']}\"? Type yes: ").strip().lower() == "yes":
