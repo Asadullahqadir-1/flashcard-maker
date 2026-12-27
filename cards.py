@@ -6,6 +6,7 @@
        python cards.py hard [10]          list the cards you forget most
        python cards.py find water         list cards with a word, and their numbers
        python cards.py edit 12            correct a card and keep its progress
+       python cards.py reset 12           start a card again as if it were new
        python cards.py flip 12            add the same card the other way round, good for words
        python cards.py delete 12          remove a weak card
        python cards.py import deck.tsv    add cards from Anki or a spreadsheet (.csv works too)
@@ -156,6 +157,11 @@ def edit(deck: list[dict], number: str, question: str, answer: str) -> list[dict
     return [*deck[:at], {**old, "question": question, "answer": answer}, *deck[at + 1:]]
 
 
+def reset(deck: list[dict], number: str, today: date) -> list[dict]:
+    card, at = delete(deck, number)[1], int(number) - 1
+    return [*deck[:at], new_card(card["question"], card["answer"], today), *deck[at + 1:]]
+
+
 def flip(deck: list[dict], number: str, today: date) -> list[dict]:
     """Knowing "kitab" means "book" is not the same as finding the word "kitab" yourself."""
     card = delete(deck, number)[1]
@@ -218,6 +224,9 @@ def main():
             print(f"Question: {old['question']}\nAnswer: {old['answer']}\nPress Enter to keep a text as it is.")
             save(edit(deck, number, input("New question: "), input("New answer: ")))
             print("Saved.")
+        case ["reset", number]:
+            save(reset(deck, number, today))
+            print("This card is new again and due today.")
         case ["flip", number]:
             bigger = flip(deck, number, today)
             save(bigger)

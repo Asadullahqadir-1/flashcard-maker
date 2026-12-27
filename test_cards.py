@@ -157,3 +157,9 @@ def test_flip_adds_the_other_direction_once():
     assert bigger[0] == deck[0] and (bigger[1]["question"], bigger[1]["answer"], bigger[1]["days"]) == ("book", "kitab", 0)
     with pytest.raises(ValueError, match="already in the deck"):
         cards.flip(bigger, "1", TODAY)
+
+
+def test_reset_changes_only_one_card():
+    old = {**NEW, "days": 40, "streak": 5, "ease": 1.3, "due": "2026-05-01"}
+    deck = cards.reset([old, {**old, "question": "q2"}], "2", TODAY)
+    assert deck == [old, {**NEW, "question": "q2"}]
