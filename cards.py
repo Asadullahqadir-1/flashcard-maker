@@ -7,7 +7,7 @@
        python cards.py find water         list cards with a word, and their numbers
        python cards.py edit 12            correct a card and keep its progress
        python cards.py delete 12          remove a weak card
-       python cards.py import deck.tsv    add cards from Anki or a spreadsheet
+       python cards.py import deck.tsv    add cards from Anki or a spreadsheet (.csv works too)
        python cards.py export deck.tsv    save them for Anki"""
 import csv
 import json
@@ -115,10 +115,11 @@ def coming(deck: list[dict], today: date, days: int = 7) -> list[tuple[date, int
 
 
 def import_cards(deck: list[dict], path, today: date) -> tuple[list[dict], int]:
-    """Add rows of question, tab, answer. Returns the new deck and how many rows were skipped."""
+    """Add rows of question and answer, separated by tabs, or by commas in a .csv file.
+    Returns the new deck and how many rows were skipped."""
     skipped = 0
     with open(path, newline="", encoding="utf-8-sig") as f:
-        for row in csv.reader(f, delimiter="\t"):
+        for row in csv.reader(f, delimiter="," if str(path).lower().endswith(".csv") else "\t"):
             if not row or row[0].startswith("#"):  # Anki starts its files with lines such as #separator:tab
                 continue
             try:

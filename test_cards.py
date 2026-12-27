@@ -143,3 +143,9 @@ def test_a_damaged_deck_is_explained_and_left_alone(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="damaged on line 3"):
         cards.load()
     assert deck.read_text() == '[\n{"question": \n]'
+
+
+def test_a_csv_file_can_be_imported(tmp_path):
+    (tmp_path / "words.CSV").write_text('kitab,book\n"pani, thanda","water, cold"\n', encoding="utf-8")
+    deck, skipped = cards.import_cards([], tmp_path / "words.CSV", TODAY)
+    assert [(c["question"], c["answer"]) for c in deck] == [("kitab", "book"), ("pani, thanda", "water, cold")] and not skipped
