@@ -173,3 +173,10 @@ def test_a_printed_sheet_keeps_answers_apart(tmp_path):
 def test_stats_count_cards_you_just_forgot():
     deck = [NEW, review(NEW, 1, TODAY), review(NEW, 5, TODAY)]
     assert cards.stats(deck, TODAY)["forgotten at the last review"] == 1
+
+
+def test_export_never_replaces_a_file(tmp_path):
+    (tmp_path / "deck.json").write_text("my progress")
+    with pytest.raises(ValueError, match="already exists"):
+        export([NEW], tmp_path / "deck.json")
+    assert (tmp_path / "deck.json").read_text() == "my progress"

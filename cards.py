@@ -133,6 +133,8 @@ def import_cards(deck: list[dict], path, today: date) -> tuple[list[dict], int]:
 
 
 def export(deck: list[dict], path) -> None:
+    if Path(path).exists():
+        raise ValueError(f"{path} already exists. Choose another name.")
     with open(path, "w", newline="", encoding="utf-8") as f:
         if str(path).lower().endswith(".md"):  # questions first, so the answers can be folded away
             f.write("# Questions\n\n" + "".join(f"{n}. {c['question']}\n" for n, c in enumerate(deck, 1)))
