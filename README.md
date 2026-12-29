@@ -24,6 +24,7 @@ python cards.py make notes.txt
 python cards.py add
 python cards.py study
 python cards.py study 20
+python cards.py practise 10    # random cards before an exam, the schedule stays the same
 python cards.py coming
 python cards.py stats
 python cards.py hard

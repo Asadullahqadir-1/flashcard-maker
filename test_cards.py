@@ -180,3 +180,10 @@ def test_export_never_replaces_a_file(tmp_path):
     with pytest.raises(ValueError, match="already exists"):
         export([NEW], tmp_path / "deck.json")
     assert (tmp_path / "deck.json").read_text() == "my progress"
+
+
+def test_practising_changes_nothing(monkeypatch):
+    deck, replies = [dict(NEW), {**NEW, "question": "q2"}], iter(["", "y", "", "maybe", "n"])
+    monkeypatch.setattr("builtins.input", lambda _: next(replies))
+    assert cards.practise(deck, 5) == (1, 2)
+    assert deck == [NEW, {**NEW, "question": "q2"}] and cards.practise([]) == (0, 0)

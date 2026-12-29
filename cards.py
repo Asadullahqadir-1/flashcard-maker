@@ -1,6 +1,7 @@
 """Usage: python cards.py make notes.txt     add cards from your notes
        python cards.py add                write a card yourself
        python cards.py study [20]         review the cards due today, or at most 20 of them
+       python cards.py practise [10]      try random cards; when they come back does not change
        python cards.py coming             show how many cards come back each day this week
        python cards.py stats              show your progress
        python cards.py hard [10]          list the cards you forget most
@@ -14,6 +15,7 @@
 import csv
 import json
 import os
+import random
 import sys
 from datetime import date, timedelta
 from pathlib import Path
@@ -197,6 +199,20 @@ def study(deck: list[dict], today: date, most: int | None = None) -> None:
         save(deck)  # after every card, so stopping early loses nothing
 
 
+def practise(deck: list[dict], most: int = 10) -> tuple[int, int]:
+    """Random cards, for the evening before an exam. Returns how many you knew, and how many were shown.
+    Nothing is saved, because reviewing early would make the schedule believe you remember better than you do."""
+    chosen, known = random.sample(deck, min(most, len(deck))), 0
+    for card in chosen:
+        input(f"\n{card['question']}\n(press Enter for the answer) ")
+        print(card["answer"])
+        reply = ""
+        while reply not in ("y", "n"):
+            reply = input("Did you know it? y or n: ").strip().lower()
+        known += reply == "y"
+    return known, len(chosen)
+
+
 def main():
     deck, today = load(), date.today()
     match sys.argv[1:]:
@@ -211,6 +227,9 @@ def main():
             study(deck, today)
         case ["study", most] if most.isdecimal() and int(most) > 0:
             study(deck, today, int(most))
+        case ["practise" | "practice", *most] if not most or len(most) == 1 and most[0].isdecimal() and int(most[0]) > 0:
+            known, shown = practise(deck, *map(int, most))
+            print(f"\nYou knew {known} of {shown}.")
         case ["coming"]:
             for day, count in coming(deck, today):
                 print(f"{day:%a} {day.isoformat()}  {count:4}")
